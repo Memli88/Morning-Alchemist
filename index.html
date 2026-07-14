@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Morning Alchemist</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12151A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Alchemist">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12151A; --surface:#1B1F25; --surface-2:#232830;
+    --text:#F3EFE9; --text-dim:#9AA3AB; --line:rgba(255,255,255,0.08);
+    --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+    --accent:#CC8552; --accent-soft:rgba(204,133,82,0.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;overscroll-behavior:none;user-select:none;}
+  .app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+    padding:calc(var(--safe-top) + 14px) 20px calc(var(--safe-bottom) + 18px);}
+  .hidden{display:none !important;}
+  button{font-family:inherit;}
+
+  /* ---------- top bars ---------- */
+  .top-bar{position:relative;height:6px;border-radius:4px;background:var(--surface-2);overflow:hidden;flex-shrink:0;}
+  .top-fill{position:absolute;top:0;left:0;bottom:0;width:0%;background:var(--accent);transition:width .4s linear;}
+  .section-bar{height:3px;border-radius:3px;background:var(--surface-2);margin-top:8px;overflow:hidden;}
+  .section-fill{height:100%;width:0%;background:var(--text-dim);transition:width .3s linear;}
+
+  /* ================= FLOW SELECT SCREEN ================= */
+  #flowSelect{flex:1;display:flex;flex-direction:column;padding-top:6px;}
+  .fs-header{display:flex;justify-content:space-between;align-items:center;margin:14px 0 4px;}
+  .fs-title{font-family:'Fraunces',serif;font-size:30px;font-weight:500;}
+  .streak-chip{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:var(--text-dim);}
+  .streak-chip b{color:var(--text);}
+  .calendar-row{display:flex;gap:5px;margin:10px 0 22px;}
+  .cal-dot{flex:1;height:6px;border-radius:3px;background:var(--surface-2);}
+  .cal-dot.hit{background:var(--accent);}
+
+  .flow-card{border:1px solid var(--line);background:var(--surface);border-radius:18px;
+    padding:18px 18px 16px;margin-bottom:14px;cursor:pointer;transition:border-color .2s;}
+  .flow-card:active{border-color:var(--accent);}
+  .fc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .fc-name{font-family:'Fraunces',serif;font-size:20px;font-weight:500;}
+  .fc-time{font-size:12px;color:var(--text-dim);font-variant-numeric:tabular-nums;
+    background:var(--surface-2);padding:4px 10px;border-radius:999px;}
+  .fc-tagline{font-size:13.5px;color:var(--text-dim);line-height:1.5;margin-bottom:10px;}
+  .fc-tags{display:flex;flex-wrap:wrap;gap:6px;}
+  .fc-tag{font-size:11px;color:var(--text-dim);border:1px solid var(--line);border-radius:999px;padding:3px 9px;}
+  .flow-card.recovery{border-left:3px solid #7E9A85;}
+  .flow-card.energy{border-left:3px solid #CC8552;}
+  .flow-card.power{border-left:3px solid #D5573B;}
+
+  /* ================= PREP SCREEN ================= */
+  #prepScreen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;}
+  .prep-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);font-weight:600;}
+  .prep-count{font-family:'Fraunces',serif;font-size:96px;font-weight:500;line-height:1;}
+  .prep-next{font-size:16px;color:var(--text-dim);margin-top:4px;}
+  .prep-next b{color:var(--text);}
+
+  /* ================= MAIN PRACTICE SCREEN ================= */
+  #mainScreen{flex:1;display:none;flex-direction:column;}
+  .header{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;}
+  .header .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-dim);font-weight:600;}
+  .header .right{display:flex;align-items:center;gap:10px;}
+  .clock{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--text-dim);}
+  .mode-btn{background:var(--surface);border:1px solid var(--line);color:var(--text-dim);
+    border-radius:999px;font-size:11px;font-weight:600;padding:5px 10px;cursor:pointer;}
+  .mode-btn.on{color:var(--accent);border-color:var(--accent);}
+
+  .section-tag{margin-top:14px;font-size:12px;letter-spacing:.08em;color:var(--accent);font-weight:600;text-transform:uppercase;}
+
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px 0;}
+  .ring-wrap{position:relative;width:210px;height:210px;margin:4px auto 16px;}
+  svg.ring{transform:rotate(-90deg);width:210px;height:210px;}
+  .ring-bg{fill:none;stroke:var(--surface-2);stroke-width:10;}
+  .ring-fg{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;
+    transition:stroke-dashoffset .25s linear;}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;}
+  .ring-count{font-size:50px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+  .ring-of{font-size:12px;color:var(--text-dim);}
+
+  .breath-orb{width:70px;height:70px;border-radius:50%;background:var(--accent-soft);
+    border:1.5px solid var(--accent);margin:2px auto 6px;transform:scale(0.6);
+    transition:transform 1s ease-in-out;}
+  .breath-label{font-size:12px;color:var(--accent);font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;}
+
+  .move-name{font-family:'Fraunces',serif;font-size:26px;font-weight:500;line-height:1.15;margin:2px 0 6px;padding:0 8px;}
+  .glute-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--accent);
+    background:var(--accent-soft);border-radius:20px;padding:3px 10px;margin-bottom:6px;font-weight:600;}
+  .cues{font-size:14px;line-height:1.7;color:var(--text-dim);max-width:380px;margin:2px auto 0;padding:0 6px;}
+
+  .next-preview{font-size:12.5px;color:var(--text-dim);margin-top:14px;padding-top:12px;
+    border-top:1px solid var(--line);width:100%;max-width:340px;}
+  .next-preview b{color:var(--text);font-weight:600;}
+
+  .controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;}
+  .btn{background:var(--surface);border:1px solid var(--line);color:var(--text);border-radius:999px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .btn:active{background:var(--surface-2);}
+  .btn-skip{width:46px;height:46px;} .btn-skip svg{width:17px;height:17px;}
+  .btn-play{width:64px;height:64px;background:var(--accent);border-color:var(--accent);}
+  .btn-play svg{width:24px;height:24px;}
+
+  .scrubber{display:flex;gap:4px;margin-top:16px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none;}
+  .scrubber::-webkit-scrollbar{display:none;}
+  .dot{flex-shrink:0;width:6px;height:6px;border-radius:50%;background:var(--surface-2);}
+  .dot.done{background:var(--text-dim);}
+  .dot.active{background:var(--accent);width:15px;border-radius:4px;}
+  .back-link{position:absolute;top:calc(var(--safe-top) + 14px);left:20px;font-size:12px;color:var(--text-dim);
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;z-index:5;}
+
+  /* ================= DONE SCREEN ================= */
+  #doneScreen{flex:1;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px;}
+  .done-title{font-family:'Fraunces',serif;font-size:30px;font-weight:500;}
+  .done-sub{color:var(--text-dim);font-size:14.5px;max-width:320px;line-height:1.6;}
+  .done-streak{margin-top:6px;font-size:13px;color:var(--accent);font-weight:600;}
+  .restart-btn{margin-top:12px;background:var(--accent);color:#12151A;border:none;font-weight:700;font-size:15px;
+    padding:15px 34px;border-radius:999px;cursor:pointer;}
+  .ghost-btn{margin-top:8px;background:transparent;color:var(--text-dim);border:1px solid var(--line);
+    font-weight:600;font-size:13px;padding:11px 26px;border-radius:999px;cursor:pointer;}
+
+  @media (prefers-reduced-motion:reduce){.top-fill,.ring-fg,.breath-orb{transition:none;}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top-bar" id="topBar"><div class="top-fill" id="topFill"></div></div>
+
+  <!-- ============ FLOW SELECT ============ -->
+  <div id="flowSelect">
+    <div class="fs-header">
+      <div class="fs-title">Morning<br/>Alchemist</div>
+      <div class="streak-chip">🔥 <b id="streakNum">0</b>&nbsp;day streak</div>
+    </div>
+    <div class="calendar-row" id="calendarRow"></div>
+
+    <div class="flow-card recovery" data-flow="recovery">
+      <div class="fc-top"><div class="fc-name">🟢 Recovery</div><div class="fc-time" id="timeRecovery">-- min</div></div>
+      <div class="fc-tagline">Fascia, lymph, breath, and stretch. No explosive movement — good for tired days.</div>
+      <div class="fc-tags"><span class="fc-tag">Fascia</span><span class="fc-tag">Lymph</span><span class="fc-tag">Breath</span><span class="fc-tag">Stretch</span></div>
+    </div>
+
+    <div class="flow-card energy" data-flow="energy">
+      <div class="fc-top"><div class="fc-name">🟠 Energy</div><div class="fc-time" id="timeEnergy">-- min</div></div>
+      <div class="fc-tagline">The standard practice — Animal Flow, Bowspring, Breath of Fire, Nauli.</div>
+      <div class="fc-tags"><span class="fc-tag">Animal Flow</span><span class="fc-tag">Bowspring</span><span class="fc-tag">Nauli</span></div>
+    </div>
+
+    <div class="flow-card power" data-flow="power">
+      <div class="fc-top"><div class="fc-name">🔴 Power</div><div class="fc-time" id="timePower">-- min</div></div>
+      <div class="fc-tagline">More Beast Crawl, Cossack squats, Jump Twists, faster Body Wave, longer Horse Stance.</div>
+      <div class="fc-tags"><span class="fc-tag">Cossack</span><span class="fc-tag">Jump Twist</span><span class="fc-tag">Longer holds</span></div>
+    </div>
+  </div>
+
+  <!-- ============ PREP COUNTDOWN ============ -->
+  <div class="hidden" id="prepScreen">
+    <div class="prep-label" id="prepLabel">Get ready</div>
+    <div class="prep-count" id="prepCount">5</div>
+    <div class="prep-next">Next: <b id="prepNextName">—</b></div>
+  </div>
+
+  <!-- ============ MAIN PRACTICE ============ -->
+  <div id="mainScreen">
+    <div class="back-link hidden" id="backLink">← Flows</div>
+    <div class="header">
+      <div class="label" id="stepLabel">Step 1 / 1</div>
+      <div class="right">
+        <button class="mode-btn on" id="modeBtn">Coach</button>
+        <div class="clock" id="elapsedClock">00:00 / 00:00</div>
+      </div>
+    </div>
+    <div class="section-tag" id="sectionTag">Section</div>
+    <div class="section-bar"><div class="section-fill" id="sectionFill"></div></div>
+
+    <div class="stage">
+      <div id="breathLabel" class="breath-label hidden">Inhale</div>
+      <div id="breathOrb" class="breath-orb hidden"></div>
+
+      <div class="ring-wrap" id="ringWrap">
+        <svg class="ring" viewBox="0 0 210 210">
+          <circle class="ring-bg" cx="105" cy="105" r="93"></circle>
+          <circle class="ring-fg" id="ringFg" cx="105" cy="105" r="93" stroke-dasharray="584.3" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-count" id="ringCount">40</div>
+          <div class="ring-of">sec</div>
+        </div>
+      </div>
+
+      <div id="gluteBadge" class="glute-badge hidden">🍑 Glute active</div>
+      <div class="move-name" id="moveName">Move name</div>
+      <div class="cues" id="cuesText">cue one • cue two • cue three</div>
+      <div class="next-preview" id="nextPreview">Next: <b>—</b></div>
+    </div>
+
+    <div class="scrubber" id="scrubber"></div>
+    <div class="controls">
+      <button class="btn btn-skip" id="prevBtn" aria-label="Previous">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button class="btn btn-play" id="playBtn" aria-label="Play/Pause">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+      </button>
+      <button class="btn btn-skip" id="nextBtn" aria-label="Next">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM4.5 6v12l8.5-6z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ DONE ============ -->
+  <div id="doneScreen">
+    <div style="font-size:38px;">🌅</div>
+    <div class="done-title" id="doneTitle">Flow Complete</div>
+    <div class="done-sub">Whole body, start to finish. Well done.</div>
+    <div class="done-streak" id="doneStreak">🔥 1 day streak</div>
+    <button class="restart-btn" id="restartBtn">Do it again</button>
+    <button class="ghost-btn" id="backHomeBtn">Back to Flows</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     MOVE LIBRARY — shared engine. Each flow's sections reference
+     these by key so cues/logic live in exactly one place.
+  ============================================================ */
+  const LIB = {
+    standingSpinalWave:{name:"Standing Spinal Wave",cues:["Wave from pelvis to neck","Vertebra by vertebra","Knees soft"]},
+    segmentRollDown:{name:"Segment Roll Down",cues:["Chin tucks in first","Roll down bone by bone","Rise slowly, stack the spine"]},
+    fasciaTapping:{name:"Fascia Tapping",cues:["Light tapping with the hands","Arms, legs, chest, back","Wake the skin before moving"]},
+    lymphaticHops:{name:"Lymphatic Hops",cues:["Tiny bounces on the balls of the feet","Knees soft","Arms relaxed"]},
+    twistingHops:{name:"Twisting Hops",cues:["Same small hop","Add a gentle trunk rotation","Land softly"]},
+    crossCrawlMarch:{name:"Cross Crawl March",cues:["Right knee to left elbow","Then left knee to right elbow","Steady rhythm"]},
+    deadArmsSwings:{name:"Dead Arms + Arm Swings",cues:["Shake arms loosely first","Then full swinging arcs","Shoulders stay relaxed"]},
+    golfSwing:{name:"Golf Swing",cues:["Full trunk rotation","Arms swing like a golf swing","Let the hips follow"]},
+    trunkTwist:{name:"Trunk Twist",cues:["Rotate side to side","Shoulders loose","Arms trail the motion"]},
+    fasciaFullTwist:{name:"Fascia Full Twist",cues:["Wring the whole body like a towel","Opposite shoulder & knee cross","Alternate sides"]},
+    forwardFoldPulses:{name:"Forward Fold Pulses",cues:["Fold forward, knees soft","Small gentle pulses","Release the neck"]},
+    downDogWalk:{name:"Down Dog Walk",cues:["Downward dog","Press heels toward floor, alternating","Keep spine long"]},
+    catCow:{name:"Cat–Cow",cues:["Hands under shoulders","Arch on inhale, round on exhale","Move with the breath"]},
+    butterflyStretch:{name:"Butterfly Stretch",cues:["Soles of feet together","Let knees release toward the floor","Breathe into the hips"]},
+    cossackSquat:{name:"Cossack Squat",cues:["Shift weight to one bent knee","Other leg stays straight","Chest stays lifted"],glute:true},
+    sideLungeReach:{name:"Side Lunge Reach",cues:["Step wide, bend one knee","Opposite arm reaches overhead","Lean over the straight leg"],glute:true},
+    balletSquat:{name:"Ballet Squat",cues:["Plié squat, heels lifted","Knees track over toes","Glutes engage on the rise"],glute:true},
+    horseStance:{name:"Horse Stance",cues:["Wide stance, knees bent","Glutes actively engaged","Spine long"],glute:true},
+    chairPose:{name:"Chair Pose",cues:["Utkatasana — sit back like a chair","Arms reach overhead","Weight in the heels"]},
+    jumpTwist:{name:"Jump Twist",cues:["Small explosive jump","Rotate hips & knees together","Land soft, knees soft"]},
+    beastCrawl:{name:"Beast Crawl",cues:["Hands under shoulders","Knees hover 2–3 cm","Move opposite hand & foot","Keep spine long"],glute:true},
+    apeToCrab:{name:"Ape → Crab",cues:["Deep squat (Ape)","Rotate to reverse tabletop (Crab)","Control the return"],glute:true},
+    bodyWave:{name:"Body Wave",cues:["Full body wave with a rhythmic squat","Arms swing up on the sit","Arms swing back on the rise"]},
+    diaphragmaticBreathing:{name:"Diaphragmatic Breathing",cues:["Inhale 4 seconds","Exhale 6 seconds","Belly expands, chest stays still"],breath:{type:"slow",inhale:4,exhale:6}},
+    vacuumHold:{name:"Vacuum Hold",cues:["Full exhale","Pull belly in and up","Hold gently"]},
+    nauliKriya:{name:"Nauli Kriya",cues:["Uddiyana Bandha first","Madhyama Nauli — central churning","Empty stomach only"]},
+    breathOfFire:{name:"Breath of Fire",cues:["Rapid nose breathing","Equal inhale & exhale","Face and shoulders stay relaxed"],breath:{type:"pulse"}},
+    bowspringFlow:{name:"Bowspring Flow",cues:["Inhale, arms open to the sides","Exhale, sweep up and dive forward","Torso folds into its natural arch"]},
+    bowspringReach:{name:"Bowspring Reach",cues:["Feet wide, knees soft","Tailbone lifts back and up","Arms reach up, ribs open"]},
+    treePose:{name:"Tree Pose",cues:["Foot to inner thigh or calf","Hands at heart or overhead","15 sec each side"],glute:true},
+    shambhavi:{name:"Shambhavi + Mula Bandha",cues:["Soft steady gaze","Gentle pelvic floor lift","Slow calm breath"]},
+  };
+
+  function m(key,dur,overrides){
+    const base = LIB[key];
+    return Object.assign({key,dur}, base, overrides||{});
+  }
+
+  /* ============================================================
+     THREE FLOWS — same engine, different sequencing/duration/color
+  ============================================================ */
+  const FLOWS = {
+    recovery:{
+      label:"Recovery", accent:"#7E9A85",
+      sections:[
+        {name:"Fascia & Nervous System", moves:[m('fasciaTapping',40), m('standingSpinalWave',40), m('segmentRollDown',40)]},
+        {name:"Gentle Lymph Pump", moves:[m('lymphaticHops',30), m('deadArmsSwings',30), m('crossCrawlMarch',30)]},
+        {name:"Gentle Mobility", moves:[m('trunkTwist',30), m('forwardFoldPulses',30), m('downDogWalk',30), m('catCow',40)]},
+        {name:"Gentle Hip Opening", moves:[m('horseStance',30), m('sideLungeReach',30), m('butterflyStretch',40)]},
+        {name:"Calm Breath & Core", moves:[m('diaphragmaticBreathing',40), m('vacuumHold',30)]},
+        {name:"Closing", moves:[m('bowspringReach',30), m('treePose',30), m('shambhavi',40)]},
+      ]
+    },
+    energy:{
+      label:"Energy", accent:"#CC8552",
+      sections:[
+        {name:"Nervous System Reset", moves:[m('standingSpinalWave',30), m('segmentRollDown',30), m('fasciaTapping',30)]},
+        {name:"Lymph Pump", moves:[m('lymphaticHops',30), m('twistingHops',30), m('crossCrawlMarch',30), m('deadArmsSwings',30)]},
+        {name:"Spiral Mobility", moves:[m('golfSwing',30), m('trunkTwist',30), m('fasciaFullTwist',40), m('forwardFoldPulses',25), m('downDogWalk',25)]},
+        {name:"Hip Opening", moves:[m('cossackSquat',40), m('sideLungeReach',30), m('balletSquat',30), m('horseStance',30), m('chairPose',20)]},
+        {name:"Animal Flow", moves:[m('beastCrawl',45), m('apeToCrab',45), m('bodyWave',30)]},
+        {name:"Breath & Core", moves:[m('diaphragmaticBreathing',20), m('vacuumHold',30), m('nauliKriya',60), m('breathOfFire',40)]},
+        {name:"Integration", moves:[m('bowspringFlow',40), m('bowspringReach',20), m('treePose',30), m('shambhavi',30)]},
+      ]
+    },
+    power:{
+      label:"Power", accent:"#D5573B",
+      sections:[
+        {name:"Nervous System Reset", moves:[m('standingSpinalWave',30), m('segmentRollDown',30), m('fasciaTapping',30)]},
+        {name:"Lymph Pump + Jump Twist", moves:[m('lymphaticHops',30), m('twistingHops',30), m('crossCrawlMarch',30), m('deadArmsSwings',30), m('jumpTwist',30)]},
+        {name:"Spiral Mobility", moves:[m('golfSwing',30), m('trunkTwist',30), m('fasciaFullTwist',40), m('forwardFoldPulses',25), m('downDogWalk',25)]},
+        {name:"Power Hip Opening", moves:[m('cossackSquat',50,{dur:50}), m('sideLungeReach',30), m('balletSquat',30), m('horseStance',50), m('chairPose',20)]},
+        {name:"Animal Flow (more volume)", moves:[m('beastCrawl',70), m('apeToCrab',60), m('bodyWave',50)]},
+        {name:"Breath & Core", moves:[m('diaphragmaticBreathing',20), m('vacuumHold',30), m('nauliKriya',60), m('breathOfFire',40)]},
+        {name:"Integration", moves:[m('bowspringFlow',40), m('bowspringReach',20), m('treePose',30), m('shambhavi',30)]},
+      ]
+    }
+  };
+
+  // Flatten helper + total duration
+  function flatten(flowKey){
+    const flow = FLOWS[flowKey];
+    const list = [];
+    flow.sections.forEach(sec=>{
+      sec.moves.forEach(mv=> list.push(Object.assign({section:sec.name}, mv)));
+    });
+    return list;
+  }
+  function totalOf(flowKey){
+    return flatten(flowKey).reduce((a,s)=>a+s.dur,0);
+  }
+  function fmtMin(sec){ return Math.round(sec/60) + ' min'; }
+
+  /* ============================================================
+     STORAGE (best-effort; works once this file is saved/opened
+     as a real page or added to the home screen — some in-chat
+     previews sandbox storage, in which case streak just resets
+     each session but everything else still works normally)
+  ============================================================ */
+  const store = {
+    get(key, fallback){
+      try{ const v = localStorage.getItem(key); return v===null? fallback : JSON.parse(v); }
+      catch(e){ return fallback; }
+    },
+    set(key, val){
+      try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){}
+    }
+  };
+
+  function todayStr(d){
+    d = d || new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function recordPractice(){
+    const dates = store.get('practiceDates', []);
+    const t = todayStr();
+    if(!dates.includes(t)){ dates.push(t); store.set('practiceDates', dates); }
+    return computeStreak();
+  }
+  function computeStreak(){
+    const dates = new Set(store.get('practiceDates', []));
+    let streak = 0;
+    let d = new Date();
+    if(!dates.has(todayStr(d))) d.setDate(d.getDate()-1); // allow "today not yet done" to still show yesterday's streak
+    while(dates.has(todayStr(d))){
+      streak++;
+      d.setDate(d.getDate()-1);
+    }
+    return streak;
+  }
+  function renderCalendar(){
+    const dates = new Set(store.get('practiceDates', []));
+    const row = document.getElementById('calendarRow');
+    row.innerHTML = '';
+    const d = new Date();
+    d.setDate(d.getDate()-13);
+    for(let i=0;i<14;i++){
+      const dot = document.createElement('div');
+      dot.className = 'cal-dot' + (dates.has(todayStr(d)) ? ' hit' : '');
+      row.appendChild(dot);
+      d.setDate(d.getDate()+1);
+    }
+  }
+
+  /* ============================================================
+     STATE
+  ============================================================ */
+  let currentFlow = null;
+  let steps = [];
+  let TOTAL = 0;
+  let idx = 0, remaining = 0, running = false, timerId = null;
+  let coachMode = store.get('coachMode', true);
+  let audioCtx = null;
+  let wakeLock = null;
+  let vibratedThisStep = false;
+  let breathTimer = null;
+
+  const el = {};
+  ['flowSelect','prepScreen','mainScreen','doneScreen','topFill','streakNum','calendarRow',
+   'prepLabel','prepCount','prepNextName','stepLabel','modeBtn','elapsedClock','sectionTag',
+   'sectionFill','ringFg','ringCount','gluteBadge','moveName','cuesText','nextPreview',
+   'scrubber','playBtn','playIcon','pauseIcon','prevBtn','nextBtn','backLink','doneTitle',
+   'doneStreak','restartBtn','backHomeBtn','breathLabel','breathOrb','timeRecovery','timeEnergy','timePower']
+   .forEach(id=> el[id] = document.getElementById(id));
+
+  const CIRC = 2 * Math.PI * 93;
+
+  function hexToRgba(hex, a){
+    const h = hex.replace('#','');
+    const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+
+  /* ---------- init labels ---------- */
+  el.timeRecovery.textContent = fmtMin(totalOf('recovery'));
+  el.timeEnergy.textContent = fmtMin(totalOf('energy'));
+  el.timePower.textContent = fmtMin(totalOf('power'));
+  el.streakNum.textContent = computeStreak();
+  renderCalendar();
+  el.modeBtn.textContent = coachMode ? 'Coach' : 'Minimal';
+  el.modeBtn.classList.toggle('on', coachMode);
+
+  /* ---------- sound ---------- */
+  function chime(soft){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const notes = soft ? [523.25, 659.25] : [880];
+      notes.forEach((f,i)=>{
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        const t0 = audioCtx.currentTime + i*0.09;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.14, t0+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0+0.28);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0); o.stop(t0+0.3);
+      });
+    }catch(e){}
+  }
+
+  /* ---------- wake lock ---------- */
+  async function acquireWakeLock(){
+    try{ if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){}
+  }
+  function releaseWakeLock(){
+    try{ if(wakeLock){ wakeLock.release(); wakeLock=null; } }catch(e){}
+  }
+  document.addEventListener('visibilitychange', async ()=>{
+    if(document.visibilityState==='visible' && running) await acquireWakeLock();
+  });
+
+  /* ---------- breath animation ---------- */
+  function stopBreath(){
+    if(breathTimer){ clearTimeout(breathTimer); breathTimer=null; }
+    el.breathOrb.classList.add('hidden');
+    el.breathLabel.classList.add('hidden');
+  }
+  function startBreath(cfg){
+    el.breathOrb.classList.remove('hidden');
+    el.breathLabel.classList.remove('hidden');
+    if(cfg.type==='slow'){
+      const cycle = ()=>{
+        el.breathLabel.textContent='Inhale';
+        el.breathOrb.style.transition = `transform ${cfg.inhale}s ease-in-out`;
+        el.breathOrb.style.transform = 'scale(1.15)';
+        breathTimer = setTimeout(()=>{
+          el.breathLabel.textContent='Exhale';
+          el.breathOrb.style.transition = `transform ${cfg.exhale}s ease-in-out`;
+          el.breathOrb.style.transform = 'scale(0.6)';
+          breathTimer = setTimeout(cycle, cfg.exhale*1000);
+        }, cfg.inhale*1000);
+      };
+      cycle();
+    } else if(cfg.type==='pulse'){
+      el.breathLabel.textContent = 'Rapid breath';
+      el.breathOrb.style.transition = 'transform 0.28s ease-in-out';
+      let big = false;
+      const pulse = ()=>{
+        big = !big;
+        el.breathOrb.style.transform = big ? 'scale(1.05)' : 'scale(0.75)';
+        breathTimer = setTimeout(pulse, 280);
+      };
+      pulse();
+    }
+  }
+
+  /* ---------- scrubber ---------- */
+  function buildScrubber(){
+    el.scrubber.innerHTML='';
+    steps.forEach((s,i)=>{
+      const d=document.createElement('div'); d.className='dot'; el.scrubber.appendChild(d);
+    });
+  }
+  function fmt(sec){ sec=Math.max(0,Math.round(sec)); const mm=Math.floor(sec/60), ss=sec%60;
+    return String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0'); }
+  function elapsedBefore(i){ let t=0; for(let k=0;k<i;k++) t+=steps[k].dur; return t; }
+  function sectionMoves(sectionName){ return steps.filter(s=>s.section===sectionName); }
+  function sectionElapsedTotal(i){
+    const secName = steps[i].section;
+    let before=0, total=0;
+    steps.forEach((s,k)=>{
+      if(s.section===secName){
+        total += s.dur;
+        if(k<i) before += s.dur;
+      }
+    });
+    return {before, total};
+  }
+
+  function render(){
+    const s = steps[idx];
+    document.documentElement.style.setProperty('--accent', currentFlow.accent);
+    document.querySelectorAll('.ring-fg,.top-fill,.breath-orb').forEach(()=>{}); // ensure var applied (CSS uses var already)
+
+    el.stepLabel.textContent = 'Step '+(idx+1)+' / '+steps.length;
+    el.sectionTag.textContent = s.section;
+    el.moveName.textContent = s.name;
+    el.cuesText.textContent = coachMode ? s.cues.join(' • ') : '';
+    el.cuesText.classList.toggle('hidden', !coachMode);
+    el.gluteBadge.classList.toggle('hidden', !s.glute);
+
+    el.ringCount.textContent = Math.ceil(remaining);
+    const frac = remaining / s.dur;
+    el.ringFg.setAttribute('stroke-dashoffset', CIRC*(1-frac));
+
+    const totalElapsed = elapsedBefore(idx) + (s.dur - remaining);
+    el.elapsedClock.textContent = fmt(totalElapsed)+' / '+fmt(TOTAL);
+    el.topFill.style.width = (100*totalElapsed/TOTAL)+'%';
+
+    const sec = sectionElapsedTotal(idx);
+    const secElapsed = sec.before + (s.dur - remaining);
+    el.sectionFill.style.width = (100*secElapsed/sec.total)+'%';
+
+    if(idx < steps.length-1){
+      el.nextPreview.innerHTML = 'Next: <b>'+steps[idx+1].name+'</b>';
+    } else {
+      el.nextPreview.innerHTML = '<b>Final move</b> — finish strong.';
+    }
+
+    [...el.scrubber.children].forEach((d,i)=>{
+      d.classList.toggle('done', i<idx);
+      d.classList.toggle('active', i===idx);
+    });
+  }
+
+  function tick(){
+    remaining -= 0.1;
+    if(remaining <= 3 && remaining > 2.85 && !vibratedThisStep){
+      vibratedThisStep = true;
+      try{ if(navigator.vibrate) navigator.vibrate(180); }catch(e){}
+    }
+    if(remaining <= 0){ advance(true); return; }
+    render();
+  }
+
+  function loadStepBreath(){
+    stopBreath();
+    const s = steps[idx];
+    if(s.breath) startBreath(s.breath);
+  }
+
+  function advance(auto){
+    if(idx >= steps.length-1){ finish(); return; }
+    idx++;
+    remaining = steps[idx].dur;
+    vibratedThisStep = false;
+    if(auto) chime(true);
+    loadStepBreath();
+    render();
+  }
+  function goPrev(){
+    if(idx===0){ remaining = steps[0].dur; vibratedThisStep=false; loadStepBreath(); render(); return; }
+    idx--; remaining = steps[idx].dur; vibratedThisStep=false;
+    loadStepBreath(); render();
+  }
+
+  function finish(){
+    stop();
+    stopBreath();
+    releaseWakeLock();
+    el.mainScreen.style.display='none';
+    el.doneScreen.style.display='flex';
+    el.topFill.style.width='100%';
+    const streak = recordPractice();
+    el.streakNum.textContent = streak;
+    el.doneStreak.textContent = '🔥 '+streak+' day streak';
+    el.doneTitle.textContent = currentFlow.label+' Flow Complete';
+    renderCalendar();
+  }
+
+  function start(){
+    if(running) return;
+    running = true;
+    el.playIcon.classList.add('hidden');
+    el.pauseIcon.classList.remove('hidden');
+    acquireWakeLock();
+    timerId = setInterval(tick, 100);
+  }
+  function stop(){
+    running = false;
+    el.playIcon.classList.remove('hidden');
+    el.pauseIcon.classList.add('hidden');
+    if(timerId){ clearInterval(timerId); timerId=null; }
+  }
+
+  /* ---------- prep countdown ---------- */
+  function runPrep(nextName, cb){
+    el.flowSelect.style.display='none';
+    el.mainScreen.style.display='none';
+    el.doneScreen.style.display='none';
+    el.prepScreen.classList.remove('hidden');
+    el.prepNextName.textContent = nextName;
+    let n = 5;
+    el.prepCount.textContent = n;
+    const iv = setInterval(()=>{
+      n--;
+      if(n<=0){
+        clearInterval(iv);
+        el.prepScreen.classList.add('hidden');
+        cb();
+      } else {
+        el.prepCount.textContent = n;
+      }
+    },1000);
+  }
+
+  /* ---------- flow selection ---------- */
+  document.querySelectorAll('.flow-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      const key = card.dataset.flow;
+      currentFlow = FLOWS[key];
+      currentFlow.key = key;
+      steps = flatten(key);
+      TOTAL = totalOf(key);
+      idx = 0; remaining = steps[0].dur; vibratedThisStep=false;
+      document.documentElement.style.setProperty('--accent', currentFlow.accent);
+      document.documentElement.style.setProperty('--accent-soft', hexToRgba(currentFlow.accent, 0.18));
+      store.set('lastFlow', key);
+      runPrep(steps[0].name, ()=>{
+        el.mainScreen.style.display='flex';
+        el.backLink.classList.remove('hidden');
+        buildScrubber();
+        loadStepBreath();
+        render();
+        start();
+      });
+    });
+  });
+
+  el.backLink.addEventListener('click', ()=>{
+    stop(); stopBreath(); releaseWakeLock();
+    el.mainScreen.style.display='none';
+    el.flowSelect.style.display='flex';
+    el.flowSelect.style.flexDirection='column';
+  });
+
+  el.backHomeBtn.addEventListener('click', ()=>{
+    el.doneScreen.style.display='none';
+    el.flowSelect.style.display='flex';
+    el.flowSelect.style.flexDirection='column';
+  });
+
+  el.restartBtn.addEventListener('click', ()=>{
+    el.doneScreen.style.display='none';
+    idx=0; remaining=steps[0].dur; vibratedThisStep=false;
+    runPrep(steps[0].name, ()=>{
+      el.mainScreen.style.display='flex';
+      buildScrubber(); loadStepBreath(); render(); start();
+    });
+  });
+
+  el.playBtn.addEventListener('click', ()=>{ if(running) stop(); else start(); });
+  el.nextBtn.addEventListener('click', ()=> advance(false));
+  el.prevBtn.addEventListener('click', goPrev);
+  el.modeBtn.addEventListener('click', ()=>{
+    coachMode = !coachMode;
+    store.set('coachMode', coachMode);
+    el.modeBtn.textContent = coachMode ? 'Coach' : 'Minimal';
+    el.modeBtn.classList.toggle('on', coachMode);
+    render();
+  });
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden && running) stop();
+  });
+
+  /* ---------- service worker registration (offline + installable) ---------- */
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
